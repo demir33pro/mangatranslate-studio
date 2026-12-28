@@ -1,0 +1,1 @@
+# mangatranslate-studio
