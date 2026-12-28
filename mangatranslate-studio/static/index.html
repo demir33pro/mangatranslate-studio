@@ -1,0 +1,69 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>MangaTranslate Studio</title>
+<style>
+:root{color-scheme:dark;--bg:#10121b;--panel:#191d2b;--muted:#9ba3b8;--line:#30364a;--accent:#8b9cff;--text:#f5f6fb}
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(circle at 80% -10%,#30365b 0,transparent 32%),var(--bg);font:15px Inter,system-ui,sans-serif;color:var(--text)}
+main{max-width:1100px;margin:auto;padding:34px 20px 60px}.top{display:flex;justify-content:space-between;align-items:center;gap:16px;margin-bottom:28px}
+.logo{font-size:23px;font-weight:800;letter-spacing:-.7px}.logo span{color:var(--accent)}.tag{color:#aeb8ff;border:1px solid #4b568d;border-radius:99px;padding:7px 11px;font-size:12px}
+h1{font-size:clamp(28px,5vw,42px);letter-spacing:-1.5px;margin:0 0 10px}.sub{color:var(--muted);line-height:1.6;margin:0 0 26px}
+.grid{display:grid;grid-template-columns:1.1fr .9fr;gap:18px}.card{background:linear-gradient(145deg,#1b2030,#171a27);border:1px solid var(--line);border-radius:18px;padding:20px;box-shadow:0 18px 50px #0002}
+.card h2{font-size:16px;margin:0 0 15px}.drop{border:1.5px dashed #596386;border-radius:14px;min-height:190px;display:grid;place-items:center;text-align:center;padding:20px;background:#111522;cursor:pointer}
+.drop strong{display:block;margin:9px 0 5px}.drop small,.muted{color:var(--muted)}input[type=file]{display:none}
+button{border:0;border-radius:11px;padding:12px 17px;font-weight:700;cursor:pointer;background:var(--accent);color:#101322}button:disabled{opacity:.45;cursor:not-allowed}.primary{width:100%;margin-top:15px;font-size:15px}.secondary{background:#2a3045;color:#e6e9ff}.settings{display:grid;gap:14px}.field{display:grid;gap:7px}.field label{font-size:13px;color:#b8bfd0}.field select{width:100%;padding:11px;border-radius:10px;border:1px solid var(--line);background:#111522;color:var(--text)}
+.status{margin-top:14px;color:var(--muted);font-size:13px;min-height:20px}.progress{height:6px;border-radius:9px;background:#30364a;overflow:hidden;margin-top:10px}.bar{height:100%;width:0;background:var(--accent);transition:width .3s}
+.results{margin-top:20px}.results-head{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:14px}.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:14px}.result{border:1px solid var(--line);background:#171b28;border-radius:14px;padding:12px;overflow:hidden}.result img{width:100%;height:300px;object-fit:contain;background:#0c0f18;border-radius:9px}.result b{display:block;margin:9px 0 4px;overflow-wrap:anywhere}.result small{color:var(--muted)}.error{color:#ffaaa8}.hidden{display:none}
+@media(max-width:760px){.grid{grid-template-columns:1fr}.top{align-items:flex-start}.results-head{align-items:flex-start;flex-direction:column}}
+</style>
+</head>
+<body><main>
+<header class="top"><div class="logo">Manga<span>Translate</span> Studio</div><div class="tag">BETA · 1.0</div></header>
+<h1>Webtoon çevirisi,<br>tek bir çalışma alanında.</h1>
+<p class="sub">Görsellerini yükle, metinleri algıla ve Türkçe çevirilerini tek seferde oluştur.</p>
+<div class="grid">
+<section class="card"><h2>01 / Sayfaları yükle</h2>
+<label class="drop" for="files"><div><div style="font-size:32px">＋</div><strong>Görselleri seç veya buraya bırak</strong><small>PNG, JPG, WEBP · En fazla 10 görsel · 12 MB / görsel</small><p id="chosen" class="muted">Henüz dosya seçilmedi</p></div></label>
+<input id="files" type="file" accept="image/png,image/jpeg,image/webp" multiple>
+<div class="progress"><div class="bar" id="bar"></div></div><div class="status" id="status"></div>
+<button class="primary" id="translate" disabled>✦ Görselleri Türkçeye çevir</button>
+</section>
+<section class="card"><h2>02 / Çeviri ayarları</h2><div class="settings">
+<div class="field"><label>Hedef dil</label><select disabled><option>Türkçe</option></select></div>
+<div class="field"><label>Yazı yerleşimi</label><select disabled><option>Otomatik sığdırma (beta)</option></select></div>
+<div class="field"><label>Font</label><select disabled><option>DejaVu Sans · Türkçe uyumlu</option></select></div>
+<p class="muted" style="line-height:1.55;font-size:12px">Bu ilk sürüm, algılanan metin kutularını kullanarak çeviriyi yerleştirir. Karmaşık arka planlarda ve özel şekilli balonlarda manuel düzeltme gerekebilir.</p>
+</div></section></div>
+<section class="results hidden" id="results"><div class="results-head"><h2>03 / Çeviri sonuçları</h2><button class="secondary" id="zip">↓ Hepsini ZIP indir</button></div><div class="cards" id="cards"></div></section>
+</main>
+<script>
+const filesInput=document.getElementById('files'), chosen=document.getElementById('chosen'), run=document.getElementById('translate'), statusEl=document.getElementById('status'), bar=document.getElementById('bar');
+let results=[];
+filesInput.addEventListener('change',()=>{const fs=[...filesInput.files];chosen.textContent=fs.length?`${fs.length} görsel seçildi`: 'Henüz dosya seçilmedi';run.disabled=!fs.length||fs.length>10;if(fs.length>10)statusEl.textContent='En fazla 10 görsel seçebilirsin.'});
+const drop=document.querySelector('.drop');
+drop.addEventListener('dragover',e=>{e.preventDefault();drop.style.borderColor='#aab5ff'});
+drop.addEventListener('dragleave',()=>drop.style.borderColor='');
+drop.addEventListener('drop',e=>{e.preventDefault();drop.style.borderColor='';filesInput.files=e.dataTransfer.files;filesInput.dispatchEvent(new Event('change'))});
+run.addEventListener('click',async()=>{
+ const fs=[...filesInput.files];if(!fs.length||fs.length>10)return;
+ run.disabled=true;statusEl.textContent='Görseller analiz ediliyor…';bar.style.width='12%';results=[];
+ const fd=new FormData();fs.forEach(f=>fd.append('files',f));
+ try{
+  bar.style.width='45%';const res=await fetch('/api/translate',{method:'POST',body:fd});const data=await res.json();
+  if(!res.ok)throw new Error(data.detail||'İşlem başarısız.');
+  results=data.results||[];bar.style.width='100%';statusEl.textContent=`İşlem tamamlandı · ${results.filter(x=>x.image).length} görsel çevrildi.`;
+  document.getElementById('results').classList.remove('hidden');const cards=document.getElementById('cards');cards.innerHTML='';
+  results.forEach((r,i)=>{const el=document.createElement('article');el.className='result';const title=document.createElement('b');title.textContent=r.filename;el.appendChild(title);
+   if(r.image){const img=document.createElement('img');img.src=r.image;img.alt='Çevrilmiş '+r.filename;el.appendChild(img);const dl=document.createElement('a');dl.href=r.image;dl.download=`translated-${i+1}.png`;dl.textContent='PNG indir';dl.style.color='#b8c2ff';el.appendChild(dl);const sm=document.createElement('small');sm.textContent=` · ${r.regions} metin bölgesi`;el.appendChild(sm)}
+   else{const p=document.createElement('p');p.className='error';p.textContent=r.warning||'Sonuç üretilemedi';el.appendChild(p)}cards.appendChild(el)});
+ }catch(e){statusEl.textContent=e.message;statusEl.className='status error';bar.style.width='0%'}
+ finally{run.disabled=false}
+});
+document.getElementById('zip').addEventListener('click',async()=>{
+ const valid=results.filter(x=>x.image);if(!valid.length)return;
+ const res=await fetch('/api/download-zip',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({items:valid})});
+ if(!res.ok){statusEl.textContent='ZIP oluşturulamadı.';return}
+ const blob=await res.blob(),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='translated-webtoon.zip';a.click();URL.revokeObjectURL(url);
+});
+</script></body></html>
